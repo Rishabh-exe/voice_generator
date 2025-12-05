@@ -1,0 +1,40 @@
+<h1>Text to Voice</h1>
+
+<form id="tts-form">
+  <textarea id="text-input" placeholder="Enter text here"></textarea>
+  <button type="submit">Generate Voice</button>
+</form>
+
+<audio id="audio-player" controls style="display:none"></audio>
+
+<script>
+document.getElementById('tts-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = document.getElementById('text-input').value;
+
+  // call API
+  const res = await fetch('/voice_generations', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({text})
+  });
+  const data = await res.json();
+  const id = data.id;
+
+  // poll for completion
+  const checkStatus = async () => {
+    const r = await fetch(`/voice_generations/${id}`);
+    const d = await r.json();
+    if (d.status === 'completed') {
+      const audio = document.getElementById('audio-player');
+      audio.src = d.audio_url;
+      audio.style.display = 'block';
+    } else if (d.status === 'failed') {
+      alert('Voice generation failed: ' + d.error);
+    } else {
+      setTimeout(checkStatus, 2000);
+    }
+  };
+  checkStatus();
+});
+</script>
